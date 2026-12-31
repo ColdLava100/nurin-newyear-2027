@@ -351,15 +351,24 @@ html:not(.js) .letter[hidden]{display:block}
 /* ============================================================
    SOUND BUTTON
    ============================================================ */
+.ctl{
+  position:fixed; right:12px; bottom:12px; z-index:95;
+  display:flex; flex-direction:column-reverse; align-items:flex-end; gap:13px;
+}
 .sound-btn{
-  position:fixed; right:12px; bottom:12px; z-index:95; cursor:pointer;
+  display:block; cursor:pointer;
   font-family:'Press Start 2P', monospace; font-size:8px; letter-spacing:.06em;
   color:var(--ink); background:rgba(9,13,32,.88); border:2px solid var(--line);
   padding:9px 10px; line-height:1;
 }
 .sound-btn:hover{border-color:var(--lav); color:#fff}
-.rot-btn{right:12px; bottom:54px}
-.fs-btn{right:12px; bottom:96px}
+/* rotated mode: the control stack turns with the card and sits at the
+   card's own bottom-right (screen bottom-left) */
+html.rot90 .ctl{
+  right:auto; left:12px; bottom:12px;
+  transform-origin:bottom left;
+  transform:rotate(90deg) translateX(-100%);
+}
 .cd-test{left:12px; bottom:48px}
 
 /* long-press hints */
@@ -461,9 +470,11 @@ html.rot90 .end{min-height:var(--vw-js, 100vw)}
 </div>
 
 <div class="scanlines" aria-hidden="true"></div>
-<button class="sound-btn" id="soundBtn" type="button" aria-pressed="false">♪ OFF</button>
-<button class="sound-btn rot-btn" id="rotBtn" type="button" aria-pressed="false">⟳ LANDSCAPE</button>
-<button class="sound-btn fs-btn" id="fsBtn" type="button" aria-pressed="false">⛶ FULLSCREEN</button>
+<div class="ctl" id="ctl">
+  <button class="sound-btn" id="soundBtn" type="button" aria-pressed="false">♪ OFF</button>
+  <button class="sound-btn rot-btn" id="rotBtn" type="button" aria-pressed="false">⟳ LANDSCAPE</button>
+  <button class="sound-btn fs-btn" id="fsBtn" type="button" aria-pressed="false">⛶ FULLSCREEN</button>
+</div>
 
 <main>
   <!-- ============================ COUNTDOWN (gate before New Year) ============================ -->
@@ -3157,10 +3168,16 @@ function scrollToEl(el){
     var b = document.body;
     var top = el.offsetTop || 0, op = el.offsetParent;
     while (op && op !== b){ top += op.offsetTop || 0; op = op.offsetParent; }
+    var was = b.scrollTop;
     try {
       if (b.scrollTo) b.scrollTo({ top: top, behavior: 'smooth' });
       else b.scrollTop = top;
     } catch(e){ b.scrollTop = top; }
+    if (Math.abs(top - was) > 2){
+      setTimeout(function(){
+        if (Math.abs(b.scrollTop - was) < 2) b.scrollTop = top;   /* never started → jump */
+      }, 500);
+    }
   } else {
     try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     catch(e){ el.scrollIntoView(); }
@@ -4175,10 +4192,36 @@ window.__card = { heroScene: heroScene, endScene: endScene, walkScene: walkScene
    ============================================================ */
 (function(){
   var de = document.documentElement;
-  var els = document.querySelectorAll('.scanlines, #soundBtn, #rotBtn, #fsBtn, #photoModal');
+  var els = document.querySelectorAll('.scanlines, #ctl, #photoModal');
   for (var i = 0; i < els.length; i++){
     if (els[i] && els[i].parentElement !== de) de.appendChild(els[i]);
   }
+})();
+
+/* ============================================================
+   ROT90 TOUCH SCROLL — safety net: if the browser does not move the
+   rotated body for a swipe (happens in fullscreen), scroll it ourselves
+   ============================================================ */
+(function(){
+  var mode = 0, sx = 0, st = 0;
+  function rot(){ return document.documentElement.classList.contains('rot90'); }
+  document.addEventListener('touchstart', function(e){
+    if (!rot() || e.touches.length !== 1){ mode = 0; return; }
+    mode = 1; sx = e.touches[0].clientX; st = document.body.scrollTop;
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if (!mode || !rot() || e.touches.length !== 1){ mode = 0; return; }
+    var dx = e.touches[0].clientX - sx;
+    if (mode === 1){
+      if (Math.abs(dx) < 10) return;
+      if (document.body.scrollTop !== st){ mode = 0; return; }   /* native scrolling works — leave it alone */
+      mode = 2;
+    }
+    document.body.scrollTop = st - dx;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('touchend', function(){ mode = 0; }, { passive: true });
+  document.addEventListener('touchcancel', function(){ mode = 0; }, { passive: true });
 })();
 
 /* ============================================================
