@@ -4044,9 +4044,21 @@ paintSound();
   var btn = $('#rotBtn');
   if (!btn) return;
   function paint(){ btn.textContent = document.documentElement.classList.contains('rot90') ? '⟳ PORTRAIT' : '⟳ LANDSCAPE'; }
+  function syncCtl(){
+    var c = document.getElementById('ctl');
+    if (!c) return;
+    if (document.documentElement.classList.contains('rot90')){
+      c.style.right = 'auto'; c.style.left = '12px'; c.style.bottom = '12px';
+      c.style.transformOrigin = 'bottom left';
+      c.style.transform = 'rotate(90deg) translateX(-100%)';
+    } else {
+      c.style.cssText = '';
+    }
+  }
   btn.addEventListener('click', function(){
     document.documentElement.classList.toggle('rot90');
     paint();
+    syncCtl();
     handleResize();
     setTimeout(handleResize, 140);
   });
@@ -4184,6 +4196,7 @@ function bindLongPress(el, fn){
 
 /* debug handle */
 window.__card = { heroScene: heroScene, endScene: endScene, walkScene: walkScene, chapterScenes: chapterScenes, countdown: Countdown, music: Music, crowdStageNow: crowdStageNow, photo: PhotoModal };
+window.__ver = 'v23';
 
 /* ============================================================
    PINNED UI — buttons, scanlines & photo viewer live under <html>,
