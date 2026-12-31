@@ -404,13 +404,19 @@ html.pm-open, html.pm-open body{overflow:hidden}
 html.rot90{overflow:hidden}
 html.rot90 body{
   position:fixed; top:0; left:0;
-  width:100vh; height:100vw;
+  width:var(--vh-js, 100vh); height:var(--vw-js, 100vw);
   transform-origin:top left;
   transform:rotate(90deg) translateY(-100%);
   overflow-y:auto; overflow-x:hidden;
 }
-html.rot90 .countdown, html.rot90 .hero{height:100vw; min-height:0}
-html.rot90 .end{min-height:100vw}
+html.rot90 .countdown, html.rot90 .hero{height:var(--vw-js, 100vw); min-height:0}
+html.rot90 .end{min-height:var(--vw-js, 100vw)}
+
+/* real landscape (phone turned sideways): scenes fit the screen instead of
+   keeping the 560px portrait min-height (that's what cut them in half) */
+@media (orientation: landscape){
+  .countdown, .hero{min-height:0}
+}
 
 /* ============================================================
    NARROW SCREENS
@@ -494,8 +500,8 @@ html.rot90 .end{min-height:100vw}
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="eyebrow">QUEST LOG · 2026</p>
-        <h2>The year, in four entries</h2>
-        <p class="sec-sub">A short recap of what actually happened this year — four entries, all worth keeping.</p>
+        <h2>The year, in a glimpse</h2>
+        <p class="sec-sub">A short recap of what actually happened this year~</p>
       </div>
 
       <!-- EDIT: chapter entries live here -->
@@ -518,7 +524,7 @@ html.rot90 .end{min-height:100vw}
           <div class="chapter-body">
             <p class="quest-meta"><span class="q-no">02</span><span class="q-date">12 SEP 2026</span><span class="chip done">CLEARED</span></p>
             <h3>You turned 20</h3>
-            <p class="quest-text">GameOn at Melawati Mall, a HAPPY BIRTHDAY sign in the car park, and you in cream from head to toe. Twenty suited you.</p>
+            <p class="quest-text">GameOn at Melawati Mall, Berry born!</p>
           </div>
         </li>
 
@@ -529,7 +535,7 @@ html.rot90 .end{min-height:100vw}
           <div class="chapter-body">
             <p class="quest-meta"><span class="q-no">03</span><span class="q-date">24 OCT 2026</span><span class="chip done">CLEARED</span></p>
             <h3>Waja Diri</h3>
-            <p class="quest-text">Kejohanan Festival Seni Beladiri Pendekar Madani — Dewan Raja Muda Musa, 24 October. You entered Waja Diri, bouquet in hand.</p>
+            <p class="quest-text">Kejohanan Festival Seni Beladiri Pendekar Madani, you entered Waja Diri, prove to yourself of your comittment, and did your best!</p>
           </div>
         </li>
 
@@ -560,21 +566,21 @@ html.rot90 .end{min-height:100vw}
         <div class="pix"><div class="pix-in">
           <canvas id="rayaCanvas" aria-hidden="true"></canvas>
         </div></div>
-        <figcaption class="gang-cap"><b>hari raya, 2026</b><span>baju melayu, baju kurung, and a wall of peace signs</span></figcaption>
+        <figcaption class="gang-cap"><b>hari raya, 2026</b><span>Qarin’s House</span></figcaption>
       </figure>
 
       <figure class="gang-photo reveal">
         <div class="pix"><div class="pix-in">
           <canvas id="gangCanvas" aria-hidden="true"></canvas>
         </div></div>
-        <figcaption class="gang-cap"><b>oc at sungai tekala</b><span>the whole gang — all in one frame</span></figcaption>
+        <figcaption class="gang-cap"><b>oc at sungai tekala</b><span>with da oc</span></figcaption>
       </figure>
 
       <figure class="gang-photo reveal">
         <div class="pix"><div class="pix-in">
           <canvas id="oriCanvas" aria-hidden="true"></canvas>
         </div></div>
-        <figcaption class="gang-cap"><b>orientation committee · dec intake 26/27</b><span>the whole hall, heart hands and all</span></figcaption>
+        <figcaption class="gang-cap"><b>orientation committee · dec intake 26/27</b><span>one last time.</span></figcaption>
       </figure>
     </div>
   </section>
@@ -605,10 +611,10 @@ html.rot90 .end{min-height:100vw}
         <div class="pix"><div class="pix-in letter-in">
           <p class="letter-date">31 · 12 · 2026</p>
           <p style="--i:0">NURIN,</p>
-          <p style="--i:1">2026 was a big year. You turned 20, finished your internship at Syabab Fresh, walked into Waja Diri, and started your SAS certificate — one thing after another, all year.</p>
-          <p style="--i:2">I don’t know where you keep the energy. I’m just glad I was around to watch.</p>
-          <p style="--i:3">2027 starts with your SAS exam in January. After that: a quieter year, I hope. More matcha, more sunsets, fewer commutes.</p>
-          <p style="--i:4">Happy New Year. I’m glad it’s you.</p>
+          <p style="--i:1">2026 was quite the year itself. Throughout the year, I’ve watched you went through a lot of stuff, some brings smile, some bring tears. Regardless, you’ve tried your best and I’m proud of you.</p>
+          <p style="--i:2">You turned 20, finished your internship at Syabab Fresh, and participated into Waja Diri, and now you’re studying for SAS. Back to back, trying to do all you can, for yourself.</p>
+          <p style="--i:3">2027 starts with your SAS exam in January, and a lot more things that are coming. Do your best, it’s okay take it slow, expect the unexpected, and be the best version of yourself.</p>
+          <p style="--i:4">Happy New Year. May everything goes well.</p>
           <p class="sig" style="--i:5">— Al Amin</p>
         </div></div>
       </article>
@@ -1888,7 +1894,7 @@ NightScene.prototype.buildHill = function(){
   }
 
   this.treeLights = [];
-  if (this.o.tree && W > 150){
+  if (this.o.tree && W > 110){
     var tx = Math.round(W * 0.16);
     var base = Math.round(this.hillY(tx)) + 3;
     var th = Math.max(18, Math.round(H * 0.17));
@@ -3748,23 +3754,33 @@ function drawOri(ctx, W, H){
   }
 })();
 
-/* resize (window + observed elements) */
+/* resize — keep every canvas exactly as big as the box it sits in */
 var rzT = 0;
+function resizeAllScenes(){
+  heroScene.resize(); endScene.resize(); walkScene.resize();
+  for (var i = 0; i < chapterScenes.length; i++) chapterScenes[i].resize();
+}
+function setVpVars(){
+  var de = document.documentElement;
+  de.style.setProperty('--vw-js', de.clientWidth + 'px');
+  de.style.setProperty('--vh-js', de.clientHeight + 'px');
+}
 function handleResize(){
+  setVpVars();
   clearTimeout(rzT);
-  rzT = setTimeout(function(){
-    heroScene.resize(); endScene.resize(); walkScene.resize();
-    for (var i = 0; i < chapterScenes.length; i++) chapterScenes[i].resize();
-  }, 140);
+  rzT = setTimeout(resizeAllScenes, 120);
 }
 window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', function(){ setTimeout(handleResize, 120); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', handleResize);
 if ('ResizeObserver' in window){
-  var ro = new ResizeObserver(handleResize);
+  var ro = new ResizeObserver(function(){ setVpVars(); resizeAllScenes(); });
   ro.observe($('.hero'));
   ro.observe($('.end'));
   ro.observe($('.countdown'));
   ro.observe($('.recap'));
 }
+setVpVars();
 
 /* ============================================================
    REVEAL ON SCROLL
@@ -3977,7 +3993,8 @@ paintSound();
   btn.addEventListener('click', function(){
     document.documentElement.classList.toggle('rot90');
     paint();
-    setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 80);
+    handleResize();
+    setTimeout(handleResize, 140);
   });
   paint();
 })();
