@@ -412,6 +412,12 @@ html.rot90 body{
 }
 html.rot90 .countdown, html.rot90 .hero{height:var(--vw-js, 100vw); min-height:0}
 html.rot90 .end{min-height:var(--vw-js, 100vw)}
+/* dynamic viewport units where available: they follow fullscreen / URL-bar changes by themselves */
+@supports (height: 100dvh){
+  html.rot90 body{width:100dvh; height:100dvw}
+  html.rot90 .countdown, html.rot90 .hero{height:100dvw}
+  html.rot90 .end{min-height:100dvw}
+}
 
 /* real landscape (phone turned sideways): scenes fit the screen instead of
    keeping the 560px portrait min-height (that's what cut them in half) */
@@ -2254,7 +2260,6 @@ function WalkScene(canvas){
   this.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   this.fw = []; this.nextFw = 0.2;
   this.stage = 0; this.stageAt = -10; this.partyT0 = null; this.forcedStage = null;
-  this.moonFlash = 0;
   this.appearAt = []; this.bgAt = []; this.bgN = 0;
   this.charCv = spriteCanvas(CHAR, P_HERO, 2);
   this.blinkCv = spriteCanvas(CHAR_BLINK, P_HERO, 2);
@@ -2483,17 +2488,6 @@ WalkScene.prototype.draw = function(){
     }
   }
 
-  /* moon tap feedback */
-  if (this.moonFlash > 0){
-    var mfa = Math.min(1, this.moonFlash * 1.9);
-    ctx.fillStyle = 'rgba(255,246,214,' + mfa.toFixed(2) + ')';
-    var mrr = this.moonR + 4;
-    for (var ma = 0; ma < 24; ma++){
-      var man = ma * 0.2618;
-      ctx.fillRect(Math.round(this.moonX + Math.cos(man) * mrr), Math.round(this.moonY + Math.sin(man) * mrr), 1, 1);
-    }
-  }
-
   /* KL skyline */
   ctx.drawImage(this.cityCv, 0, 0);
 
@@ -2618,7 +2612,6 @@ WalkScene.prototype.loop = function(ts){
   this.last = now;
   if (this.vis && !document.hidden){
     this.t += dt;
-    if (this.moonFlash > 0) this.moonFlash = Math.max(0, this.moonFlash - dt * 1.6);
     if (!this.reduce){
       if (this.mode === 'party'){
         this.nextFw -= dt;
@@ -3785,8 +3778,11 @@ function resizeAllScenes(){
 }
 function setVpVars(){
   var de = document.documentElement;
-  de.style.setProperty('--vw-js', de.clientWidth + 'px');
-  de.style.setProperty('--vh-js', de.clientHeight + 'px');
+  var w = de.clientWidth || window.innerWidth;
+  var h = de.clientHeight || window.innerHeight;
+  if (!w || !h) return;                       /* never write 0px — that would collapse the rotated body */
+  de.style.setProperty('--vw-js', w + 'px');
+  de.style.setProperty('--vh-js', h + 'px');
 }
 function handleResize(){
   setVpVars();
@@ -4039,8 +4035,14 @@ paintSound();
       else { var pr = req.call(de); if (pr && pr.catch) pr.catch(function(){}); }
     } catch(e){}
   });
-  document.addEventListener('fullscreenchange', function(){ paint(); handleResize(); });
-  document.addEventListener('webkitfullscreenchange', function(){ paint(); handleResize(); });
+  function fsChanged(){
+    paint();
+    handleResize();
+    setTimeout(handleResize, 200);
+    setTimeout(handleResize, 600);
+  }
+  document.addEventListener('fullscreenchange', fsChanged);
+  document.addEventListener('webkitfullscreenchange', fsChanged);
   paint();
 })();
 
@@ -4149,6 +4151,19 @@ function bindLongPress(el, fn){
 window.__card = { heroScene: heroScene, endScene: endScene, walkScene: walkScene, chapterScenes: chapterScenes, countdown: Countdown, music: Music, crowdStageNow: crowdStageNow, photo: PhotoModal };
 
 /* ============================================================
+   PINNED UI — buttons, scanlines & photo viewer live under <html>,
+   not <body>: in rotated mode the body is a transformed scroll box,
+   so anything inside it scrolls away instead of staying on screen.
+   ============================================================ */
+(function(){
+  var de = document.documentElement;
+  var els = document.querySelectorAll('.scanlines, #soundBtn, #rotBtn, #fsBtn, #photoModal');
+  for (var i = 0; i < els.length; i++){
+    if (els[i] && els[i].parentElement !== de) de.appendChild(els[i]);
+  }
+})();
+
+/* ============================================================
    MOON TAPS — tap the moon 10× to reveal the test buttons
    ============================================================ */
 (function(){
@@ -4168,7 +4183,6 @@ window.__card = { heroScene: heroScene, endScene: endScene, walkScene: walkScene
     var lx = (e.clientX - r.left) / r.width * s.W;
     var ly = (e.clientY - r.top) / r.height * s.H;
     if (!s.hitMoon(lx, ly)) return;
-    s.moonFlash = 0.6;
     taps++;
     if (taps >= 10){ taps = 0; reveal(); }
   });
