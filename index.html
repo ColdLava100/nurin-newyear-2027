@@ -4196,7 +4196,7 @@ function bindLongPress(el, fn){
 
 /* debug handle */
 window.__card = { heroScene: heroScene, endScene: endScene, walkScene: walkScene, chapterScenes: chapterScenes, countdown: Countdown, music: Music, crowdStageNow: crowdStageNow, photo: PhotoModal };
-window.__ver = 'v23';
+window.__ver = 'v24';
 
 /* ============================================================
    PINNED UI — buttons, scanlines & photo viewer live under <html>,
@@ -4213,28 +4213,44 @@ window.__ver = 'v23';
 
 /* ============================================================
    ROT90 TOUCH SCROLL — safety net: if the browser does not move the
-   rotated body for a swipe (happens in fullscreen), scroll it ourselves
+   rotated body for a swipe (happens in fullscreen), scroll it ourselves.
+   In rot90 the screen X axis is the body's scroll axis: scrolling down
+   moves the content to the RIGHT on screen, so the finger delta is added
+   to scrollTop (content follows the finger).
    ============================================================ */
 (function(){
-  var mode = 0, sx = 0, st = 0;
+  var mode = 0;            /* 0 idle · 1 watching · 2 manual */
+  var sx = 0, st = 0, nativeSeen = false, kick = null;
   function rot(){ return document.documentElement.classList.contains('rot90'); }
+  function reset(){ mode = 0; nativeSeen = false; if (kick){ clearTimeout(kick); kick = null; } }
+
   document.addEventListener('touchstart', function(e){
-    if (!rot() || e.touches.length !== 1){ mode = 0; return; }
+    reset();
+    if (!rot() || e.touches.length !== 1) return;
     mode = 1; sx = e.touches[0].clientX; st = document.body.scrollTop;
   }, { passive: true });
+
+  /* a scroll event during the gesture = the browser is scrolling by itself */
+  document.addEventListener('scroll', function(){ if (mode === 1) nativeSeen = true; }, true);
+
   document.addEventListener('touchmove', function(e){
-    if (!mode || !rot() || e.touches.length !== 1){ mode = 0; return; }
+    if (mode === 0 || !rot() || e.touches.length !== 1){ if (mode === 2) reset(); return; }
+    if (nativeSeen || document.body.scrollTop !== st){ reset(); return; }
     var dx = e.touches[0].clientX - sx;
     if (mode === 1){
-      if (Math.abs(dx) < 10) return;
-      if (document.body.scrollTop !== st){ mode = 0; return; }   /* native scrolling works — leave it alone */
-      mode = 2;
+      if (Math.abs(dx) < 12) return;
+      if (!kick) kick = setTimeout(function(){
+        kick = null;
+        if (mode === 1 && !nativeSeen && document.body.scrollTop === st) mode = 2;
+      }, 90);                                  /* give native scrolling a moment to start */
+      return;
     }
-    document.body.scrollTop = st - dx;
+    document.body.scrollTop = st + dx;         /* finger right → content right */
     if (e.cancelable) e.preventDefault();
   }, { passive: false });
-  document.addEventListener('touchend', function(){ mode = 0; }, { passive: true });
-  document.addEventListener('touchcancel', function(){ mode = 0; }, { passive: true });
+
+  document.addEventListener('touchend', reset, { passive: true });
+  document.addEventListener('touchcancel', reset, { passive: true });
 })();
 
 /* ============================================================
