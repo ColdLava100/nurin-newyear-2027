@@ -3148,6 +3148,25 @@ $('#heroCanvas').addEventListener('click', function(e){
 /* ============================================================
    COUNTDOWN — the gate before New Year
    ============================================================ */
+/* scroll an element to the top of whatever is scrolling:
+   in rotated mode that is the transformed <body>, and scrollIntoView()
+   silently does nothing on a transformed scroll container */
+function scrollToEl(el){
+  if (!el) return;
+  if (document.documentElement.classList.contains('rot90')){
+    var b = document.body;
+    var top = el.offsetTop || 0, op = el.offsetParent;
+    while (op && op !== b){ top += op.offsetTop || 0; op = op.offsetParent; }
+    try {
+      if (b.scrollTo) b.scrollTo({ top: top, behavior: 'smooth' });
+      else b.scrollTop = top;
+    } catch(e){ b.scrollTop = top; }
+  } else {
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    catch(e){ el.scrollIntoView(); }
+  }
+}
+
 var Countdown = (function(){
   var sec = $('#countdown');
   if (!sec) return null;
@@ -3167,8 +3186,7 @@ var Countdown = (function(){
   }
   function goNext(){
     clearTimeout(autoT);
-    var h = heroEl();
-    if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToEl(heroEl());
   }
   function autoTick(){
     if (window.scrollY > 40 || (document.body && document.body.scrollTop > 40)) return;   /* she already moved on */
@@ -3836,7 +3854,7 @@ setVpVars();
       envWrap.hidden = true;
       letter.hidden = false;
       requestAnimationFrame(function(){ letter.classList.add('shown'); });
-      letter.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToEl(letter);
     }, 340);
   }
   envBtn.addEventListener('click', open);
